@@ -702,7 +702,7 @@ public class RecombinaseController {
 			{
                                 logger.info("token= "+ (notDetected ? "NOT " : "") + structureToken);
 				String sToken = "\"" + structureToken + "\"";
-                                String sKey = expressionHelper.termToKey(structureToken);
+                                String sKey = expressionHelper.term2key(structureToken);
                                 logger.info("Term=" + structureToken + "; key=" + sToken);
                                 Filter f = new Filter(SearchConstants.CRE_ALL_STRUCTURES, sKey, Filter.Operator.OP_HAS_WORD);
                                 if (notDetected) {

@@ -1,8 +1,17 @@
 package org.jax.mgi.fewi.finder;
 
+import java.lang.String;
+import java.lang.Integer;
+import java.util.Arrays;
+import java.util.stream.Collectors;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.jax.mgi.fe.datamodel.VocabTerm;
+import org.jax.mgi.fe.datamodel.VocabTermEmapInfo;
+
+import org.hibernate.Query;
+import org.hibernate.SessionFactory;
 import org.jax.mgi.fewi.hunter.HibernateSqlHunter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,6 +32,9 @@ public class ExpressionHelperFinder {
 
     @Autowired
     private HibernateSqlHunter sqlHunter;
+
+    @Autowired
+    private SessionFactory sessionFactory;
     
     /*
      * Given a list of EMAPA structure keys, returns the keys of genes or recombinase alleles where expression is
@@ -207,50 +219,64 @@ public class ExpressionHelperFinder {
         return resultKeys;
     }
 
-    public String termToKey (String term ) {
-        String q = "SELECT term_key, term FROM term WHERE vocab_name = 'EMAPA' AND term ilike '" + term + "' ";
-        List<List<String>> res = sqlHunter.sql(q);
-        if (res.size() == 0) {
-            q = "SELECT term_key, term FROM term WHERE vocab_name = 'EMAPA' AND term_key in ( SELECT term_key from term_synonym WHERE synonym ilike '" + term + "' AND synonym_type='exact') ";
-            res = sqlHunter.sql(q);
-        }
-        if (res.size() == 0) {
-            return null;
-        } else {
-            return res.get(0).get(0);
-        }
+    public String term2key (String term ) {
+	Query query = sessionFactory.getCurrentSession().createQuery(
+	    "FROM VocabTerm WHERE vocabName = 'EMAPA' AND lower(term) = lower(:term) "
+	);
+	query.setString("term", term);
+	List<VocabTerm> res = query.list();
+	if (res.size() == 0) {
+	    query = sessionFactory.getCurrentSession().createQuery(
+	        "FROM VocabTerm t WHERE t.vocabName = 'EMAPA' AND exists " +
+		" ( FROM VocabTermSynonym v WHERE t.termKey = v.termKey AND lower(v.synonym) = lower(:term) AND v.synonymType='exact') "
+	    );
+	    query.setString("term", term);
+	    res = query.list();
+	}
+
+	if (res.size() == 0) {
+	    return null;
+	} else {
+	    return String.format("%d", res.get(0).getTermKey());
+	}
     }
 
     public String emapa2key (String emapa_id) {
-        String q = String.format("select t.term_key, ' ' from term t where t.vocab_name = 'EMAPA' and t.primary_id = '%s'", emapa_id);
-	List<List<String>> res = sqlHunter.sql(q);
-        if (res.size() == 0) {
-            return null;
-        } else {
-            return res.get(0).get(0);
-        }
+    	Query query = sessionFactory.getCurrentSession().createQuery(
+	    "FROM VocabTerm t WHERE t.vocabName = 'EMAPA' and t.primaryId = :emapa_id"
+	);
+	query.setString("emapa_id", emapa_id);
+	List<VocabTerm> res = query.list();
+	if (res.size() == 0) {
+	    return null;
+	} else {
+	    return String.format("%d", res.get(0).getTermKey());
+	}
     }
 
     // Translates an EMAPA id and (optionally) a list of stages into a list of EMAPS keys
     public List<String> emapa2emaps (String emapaId, String stages) {
-        String q = "select t.primary_id, te.term_key, te.stage "
-	    + "from term t, term_emap te "
-	    + "where t.vocab_name = 'EMAPA' "
-	    + "and t.primary_id = '%s' "
-	    + "and t.term_key = te.emapa_term_key "
-	    + " %s "
-	    + "order by te.stage ";
-	    ;
-	String stgExpr = "";
+	String q = "SELECT te "
+	    + "FROM VocabTermEmapInfo te JOIN te.emapaTerm t  "
+	    + "WHERE t.vocabName = 'EMAPA' "
+	    + "AND t.primaryId = :emapaId ";
 	if (stages != null && !stages.equals("")) {
-	    stgExpr = String.format("and te.stage in (%s) ", stages);
+	    q += "AND te.stage IN (:stages) ";
 	}
-	List<String> stageKeys = new ArrayList<String>();
-	List<List<String>> res = sqlHunter.sql(String.format(q, emapaId, stgExpr));
-	for (List<String> r : res) {
-	    stageKeys.add(r.get(1));
+	q += "ORDER BY te.stage ";
+
+        Query query = sessionFactory.getCurrentSession().createQuery(q);
+	query.setString("emapaId", emapaId);
+	if (stages != null && !stages.equals("")) {
+	    List<Integer> istages = Arrays.stream(stages.split(",")).map(String::trim).map(Integer::parseInt).collect(Collectors.toList());
+	    query.setParameterList("stages", istages);
 	}
-	return stageKeys;
+	List<VocabTermEmapInfo> res = query.list();
+	List<String> keys = new ArrayList<String>();
+	for (VocabTermEmapInfo te : res) {
+	    keys.add(String.format("%d", te.getTermKey()));
+	}
+	return keys;
     }
 
     // Given a profile specification (Region of Interest), return the set of EMAPS keys that
