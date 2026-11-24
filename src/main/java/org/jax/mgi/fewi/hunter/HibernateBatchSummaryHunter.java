@@ -70,7 +70,24 @@ public class HibernateBatchSummaryHunter
 		genbankItems.add("GenBank");
 		genbankItems.add("RefSeq");
 		typeMap.put("GenBank", genbankItems);
+
+		addSimpleMapping("MGI");
+		addSimpleMapping("Entrez Gene");
+		addSimpleMapping("UniGene");
+		addSimpleMapping("miRBase");
+		addSimpleMapping("GenBank");
+		addSimpleMapping("Gene Ontology (GO)");
+		addSimpleMapping("RefSNP");
+		addSimpleMapping("Affy 1.0 ST");
+		addSimpleMapping("Affy 430 2.0");
+
 	}
+	void addSimpleMapping(String name) {
+	    List<String> items = new ArrayList<String>();
+	    items.add(name);
+	    typeMap.put(name, items);
+	}
+
 
 	@SuppressWarnings("unchecked")
 	public void hunt(SearchParams searchParams, SearchResults<BatchMarkerId> searchResults) 
@@ -78,14 +95,14 @@ public class HibernateBatchSummaryHunter
         logger.debug("-> hunt");        
         
         // the queried id set
-    	List<String> idSet = new ArrayList<String>();
-    	// actual ids sent to query are lowercased
-    	List<String> idSetLower = new ArrayList<String>();  	
-    	
-    	// begin generating the HQSL clauses
-    	StringBuffer hql = new StringBuffer("FROM BatchMarkerId WHERE ");
-    	List<String> clauses = new ArrayList<String>();
-    	 		
+	List<String> idSet = new ArrayList<String>();
+	// actual ids sent to query are lowercased
+	List<String> idSetLower = new ArrayList<String>();	
+	
+	// begin generating the HQSL clauses
+	StringBuffer hql = new StringBuffer("FROM BatchMarkerId WHERE ");
+	List<String> clauses = new ArrayList<String>();
+			
 		for (Filter f : searchParams.getFilter().getNestedFilters()) {
 			String prop = f.getProperty();
 			if (SearchConstants.BATCH_TERM.equals(prop)){
@@ -96,13 +113,8 @@ public class HibernateBatchSummaryHunter
 				clauses.add("lower(term) IN (:ids) ");
 			} 
 			else if (SearchConstants.BATCH_TYPE.equals(prop)) {
-		    	List<String> termTypes; 
-				if (typeMap.containsKey(f.getValue())){
-					termTypes = typeMap.get(f.getValue());
-				} 
-				else {
-					termTypes = Arrays.asList(f.getValue());
-				}
+				List<String> termTypes; 
+				termTypes = typeMap.get(f.getValue());
 				List<String> tClauses = new ArrayList<String>();
 				for (String type : termTypes) {
 					tClauses.add("term_type LIKE '" + type + "'");
@@ -110,11 +122,11 @@ public class HibernateBatchSummaryHunter
 				clauses.add("(" + StringUtils.join(tClauses, " OR ") + ")");
 			}
 		}
-    	hql.append(StringUtils.join(clauses, " AND "));
+	hql.append(StringUtils.join(clauses, " AND "));
 
         logger.debug("-> filter parsed" );   
         
-    	// perform HSQL query for BathMarkerIds
+	// perform HSQL query for BathMarkerIds
         Query query = sessionFactory.getCurrentSession().createQuery(hql.toString());
         
         List<BatchMarkerId> qr = new ArrayList<BatchMarkerId>();
@@ -138,25 +150,25 @@ public class HibernateBatchSummaryHunter
         BatchMarkerIdComparator comparator = new BatchMarkerIdComparator();
         
         for (BatchMarkerId item: qr){
-        	BatchMarkerId bmi = item;
-        	
-        	// tracking a unique set of marker keys
-        	markerKey.add(bmi.getMarker().getMarkerKey());
-        	
-        	// get the batch marker term and lowercase it 
-        	// to maintain a map of BatchMarkerId records for that lowercase term
-        	String bTerm = bmi.getTerm().toLowerCase();
-        	List <BatchMarkerId> bResults;
-        	if (qResults.containsKey(bTerm)) {
-        		bResults = qResults.get(bTerm);
-        	} else {
-        		bResults = new ArrayList<BatchMarkerId>();
-        		qResults.put(bTerm, bResults);
-        	}
-        	bResults.add(bmi);
-        	if (bResults.size() > 1) {
+		BatchMarkerId bmi = item;
+		
+		// tracking a unique set of marker keys
+		markerKey.add(bmi.getMarker().getMarkerKey());
+		
+		// get the batch marker term and lowercase it 
+		// to maintain a map of BatchMarkerId records for that lowercase term
+		String bTerm = bmi.getTerm().toLowerCase();
+		List <BatchMarkerId> bResults;
+		if (qResults.containsKey(bTerm)) {
+			bResults = qResults.get(bTerm);
+		} else {
+			bResults = new ArrayList<BatchMarkerId>();
+			qResults.put(bTerm, bResults);
+		}
+		bResults.add(bmi);
+		if (bResults.size() > 1) {
 				Collections.sort(bResults, comparator);
-        	}
+		}
         }
         qr = null;
         logger.debug("-> results parsed" );
@@ -165,17 +177,17 @@ public class HibernateBatchSummaryHunter
         // and mapping them to the retrieved BatchMarkerId records
         List<BatchMarkerId> returnList = new ArrayList<BatchMarkerId>();
         for (String id: idSet) {
-        	if (qResults.containsKey(id.toLowerCase())) {
-        		for (BatchMarkerId b : qResults.get(id.toLowerCase())) {
-        			b.setTerm(id);
+		if (qResults.containsKey(id.toLowerCase())) {
+			for (BatchMarkerId b : qResults.get(id.toLowerCase())) {
+				b.setTerm(id);
 					returnList.add(b);
 				}
-        	} else {
-        		BatchMarkerId blankId = new BatchMarkerId();
-    			blankId.setTerm(id);
-    			blankId.setTermType("");
-    			returnList.add(blankId);
-        	}
+		} else {
+			BatchMarkerId blankId = new BatchMarkerId();
+			blankId.setTerm(id);
+			blankId.setTermType("");
+			returnList.add(blankId);
+		}
         }
         
         logger.debug("-> results sorted" );
@@ -186,12 +198,12 @@ public class HibernateBatchSummaryHunter
         
         int startIndex = searchParams.getStartIndex();
         if (startIndex > returnList.size()) {
-        	startIndex = returnList.size();
+		startIndex = returnList.size();
         }
         
         int endIndex = startIndex + searchParams.getPageSize();
         if (endIndex > returnList.size()){
-        	endIndex = returnList.size();
+		endIndex = returnList.size();
         }
         searchResults.setResultObjects(returnList.subList(startIndex, endIndex));
     }
@@ -211,17 +223,17 @@ public class HibernateBatchSummaryHunter
 	 */
 	@SuppressWarnings("unchecked")
 	public List<String> getMarkerIDs(SearchParams searchParams) {
- 	       logger.debug("-> getMarkerIDs()");
+	       logger.debug("-> getMarkerIDs()");
         
-        	// the queried id set
-    		List<String> idSet = new ArrayList<String>();
-    		// actual ids sent to query are lowercased
-    		List<String> idSetLower = new ArrayList<String>();  	
-    	
- 	   	// begin generating the HQSL clauses
- 	   	StringBuffer hql = new StringBuffer("FROM BatchMarkerId WHERE ");
- 	   	List<String> clauses = new ArrayList<String>();
-    	 		
+		// the queried id set
+		List<String> idSet = new ArrayList<String>();
+		// actual ids sent to query are lowercased
+		List<String> idSetLower = new ArrayList<String>();	
+	
+		// begin generating the HQSL clauses
+		StringBuffer hql = new StringBuffer("FROM BatchMarkerId WHERE ");
+		List<String> clauses = new ArrayList<String>();
+			
 		for (Filter f : searchParams.getFilter().getNestedFilters()) {
 			String prop = f.getProperty();
 			if (SearchConstants.BATCH_TERM.equals(prop)){
@@ -232,7 +244,7 @@ public class HibernateBatchSummaryHunter
 				clauses.add("lower(term) IN (:ids) ");
 			} 
 			else if (SearchConstants.BATCH_TYPE.equals(prop)) {
-			    	List<String> termTypes; 
+				List<String> termTypes; 
 				if (typeMap.containsKey(f.getValue())){
 					termTypes = typeMap.get(f.getValue());
 				} 
@@ -246,11 +258,11 @@ public class HibernateBatchSummaryHunter
 				clauses.add("(" + StringUtils.join(tClauses, " OR ") + ")");
 			}
 		}
- 	   	hql.append(StringUtils.join(clauses, " AND "));
+		hql.append(StringUtils.join(clauses, " AND "));
 
 		logger.debug("-> filter parsed" );   
         
-    		// perform HSQL query for BatchMarkerIds
+		// perform HSQL query for BatchMarkerIds
 		Query query = sessionFactory.getCurrentSession().createQuery(hql.toString());
         
 		HashSet<String> markerIDs = new HashSet<String>();
@@ -268,7 +280,7 @@ public class HibernateBatchSummaryHunter
 		}
 		idSetLower = null;
 
-	        logger.debug("-> query complete" );
+		logger.debug("-> query complete" );
 
 		List<String> markerIDList = new ArrayList<String>();
 		for (String s : markerIDs.toArray(new String[0])) {
