@@ -34,7 +34,17 @@
     <!-- Packages to scan for @Controller & @Repository annotations -->
     <context:component-scan base-package="org.jax.mgi.fewi"/>
     <!-- Configures the @Controller programming model -->
-    <mvc:annotation-driven content-negotiation-manager="contentNegotiationManager"/>
+    <mvc:annotation-driven content-negotiation-manager="contentNegotiationManager">
+	    <mvc:path-matching path-helper="legacyUrlPathHelper"
+	                       path-matcher="legacyPathMatcher"/>
+	</mvc:annotation-driven>
+	
+	<bean id="legacyUrlPathHelper" class="org.springframework.web.util.UrlPathHelper">
+	    <property name="alwaysUseFullPath" value="false"/>
+	</bean>
+	
+	<bean id="legacyPathMatcher" class="org.springframework.util.AntPathMatcher"/>
+    
     <!--
     <mvc:interceptors>
        <bean class="org.jax.mgi.fewi.interceptor.BotInterceptor" />
