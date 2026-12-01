@@ -5,22 +5,19 @@
     xmlns:util="http://www.springframework.org/schema/util"
     xmlns:mvc="http://www.springframework.org/schema/mvc"
     xsi:schemaLocation="
-        http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans-3.0.xsd
-        http://www.springframework.org/schema/context http://www.springframework.org/schema/context/spring-context-3.0.xsd
-        http://www.springframework.org/schema/mvc http://www.springframework.org/schema/mvc/spring-mvc-3.0.xsd
-        http://www.springframework.org/schema/util http://www.springframework.org/schema/util/spring-util-3.0.xsd">
-        
+        http://www.springframework.org/schema/beans https://www.springframework.org/schema/beans/spring-beans.xsd
+        http://www.springframework.org/schema/context https://www.springframework.org/schema/context/spring-context.xsd
+        http://www.springframework.org/schema/mvc https://www.springframework.org/schema/mvc/spring-mvc.xsd
+        http://www.springframework.org/schema/util https://www.springframework.org/schema/util/spring-util.xsd">
     <!-- Exposes fewi.properties to be used in @Value annotations -->
     <context:property-placeholder 
-    	location="WEB-INF/properties/fewi.properties,
-    		WEB-INF/properties/common.solr.properties,
-    		WEB-INF/properties/common.fewi.properties,
-    		WEB-INF/properties/common.es.properties" 
+        location="WEB-INF/properties/fewi.properties,
+            WEB-INF/properties/common.solr.properties,
+            WEB-INF/properties/common.fewi.properties,
+            WEB-INF/properties/common.es.properties" 
     />
-
     <!-- Exposes externalUrls.properties as a property bean. -->
     <util:properties id="externalUrls" location="WEB-INF/properties/externalUrls.properties" />
-
     <!-- Exposes GlobalConfig.properties and fewi.properties files as a 
         property bean.  Values cascade so thast the last one set overrides prior values-->
     <bean id="configBean" class="org.springframework.beans.factory.config.PropertiesFactoryBean">
@@ -34,42 +31,87 @@
             </list>
         </property>
     </bean>
-    
     <!-- Packages to scan for @Controller & @Repository annotations -->
     <context:component-scan base-package="org.jax.mgi.fewi"/>
-
     <!-- Configures the @Controller programming model -->
-    <mvc:annotation-driven />
+    <mvc:annotation-driven content-negotiation-manager="contentNegotiationManager"/>
     <!--
     <mvc:interceptors>
        <bean class="org.jax.mgi.fewi.interceptor.BotInterceptor" />
     </mvc:interceptors> 
     -->
-    
-     <bean id="contentNegotiatingViewResolver" 
-            class="org.springframework.web.servlet.view.ContentNegotiatingViewResolver">
-        <property name="order" value="1" />
-        <property name="ignoreAcceptHeader" value="true" />
+    <!-- Report content negotiation: use ?format=xlsx, xls or txt. -->
+    <bean id="contentNegotiationManager" class="org.springframework.web.accept.ContentNegotiationManagerFactoryBean">
+        <property name="ignoreAcceptHeader" value="true"/>
+        <property name="favorParameter" value="true"/>
+        <property name="parameterName" value="format"/>
         <property name="mediaTypes">
             <map>
-                <entry key="xls"  value="application/vnd.ms-excel"/>
-                <entry key="xlsx"  value="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/>
-                <entry key="txt"  value="text/plain"/>
+                <entry key="xls" value="application/vnd.ms-excel"/>
+                <entry key="xlsx" value="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/>
+                <entry key="txt" value="text/plain"/>
             </map>
         </property>
+    </bean>
+    <bean id="contentNegotiatingViewResolver" class="org.springframework.web.servlet.view.ContentNegotiatingViewResolver">
+        <property name="order" value="1"/>
+        <property name="contentNegotiationManager" ref="contentNegotiationManager"/>
         <property name="viewResolvers">
             <list>
-                <bean id="excelBundleResolver" class="org.springframework.web.servlet.view.ResourceBundleViewResolver">
-                    <property name="basename" value="excelviews" />
+                <bean class="org.jax.mgi.fewi.view.ReportViewResolver">
+                    <property name="beanPrefix" value="excel."/>
                 </bean>
-                <bean id="textBundleResolver" class="org.springframework.web.servlet.view.ResourceBundleViewResolver">
-                    <property name="basename" value="textviews" />
+                <bean class="org.jax.mgi.fewi.view.ReportViewResolver">
+                    <property name="beanPrefix" value="text."/>
                 </bean>
             </list>
         </property>
     </bean>
-    
-        <!-- Resolves view names to protected .jsp resources within the /WEB-INF/views directory -->
+    <!-- Excel report views -->
+    <bean id="excel.referenceSummaryReport" class="org.jax.mgi.fewi.view.BigExcelReferenceSummary" scope="prototype"/>
+    <bean id="excel.batchSummaryReport" class="org.jax.mgi.fewi.view.BigExcelBatchSummary" scope="prototype"/>
+    <bean id="excel.relationshipSummaryReport" class="org.jax.mgi.fewi.view.BigExcelRelationshipSummary" scope="prototype"/>
+    <bean id="excel.tissueSummaryReport" class="org.jax.mgi.fewi.view.BigExcelTissueSummary" scope="prototype"/>
+    <bean id="excel.goMarkerSummaryReport" class="org.jax.mgi.fewi.view.BigExcelGoMarkerSummary" scope="prototype"/>
+    <bean id="excel.goReferenceSummaryReport" class="org.jax.mgi.fewi.view.BigExcelGoReferenceSummary" scope="prototype"/>
+    <bean id="excel.goTermSummaryReport" class="org.jax.mgi.fewi.view.BigExcelGoTermSummary" scope="prototype"/>
+    <bean id="excel.alleleSummaryReport" class="org.jax.mgi.fewi.view.ExcelAlleleSummary" scope="prototype"/>
+    <bean id="excel.markerSummaryReport" class="org.jax.mgi.fewi.view.ExcelMarkerSummary" scope="prototype"/>
+    <bean id="excel.markerPhenotypesReport" class="org.jax.mgi.fewi.view.ExcelMarkerPhenotypesSummary" scope="prototype"/>
+    <bean id="excel.diseaseModelTabReport" class="org.jax.mgi.fewi.view.ExcelDiseaseModelTab" scope="prototype"/>
+    <bean id="excel.diseaseGeneTabReport" class="org.jax.mgi.fewi.view.ExcelDiseaseGeneTab" scope="prototype"/>
+    <bean id="excel.strainSummaryReport" class="org.jax.mgi.fewi.view.ExcelStrainSummary" scope="prototype"/>
+    <bean id="excel.qsFeatureSummaryReport" class="org.jax.mgi.fewi.view.ExcelQSFeatureSummary" scope="prototype"/>
+    <bean id="excel.qsAlleleSummaryReport" class="org.jax.mgi.fewi.view.ExcelQSAlleleSummary" scope="prototype"/>
+    <bean id="excel.qsVocabSummaryReport" class="org.jax.mgi.fewi.view.ExcelQSVocabSummary" scope="prototype"/>
+    <bean id="excel.qsStrainSummaryReport" class="org.jax.mgi.fewi.view.ExcelQSStrainSummary" scope="prototype"/>
+    <bean id="excel.qsOtherIDSummaryReport" class="org.jax.mgi.fewi.view.ExcelQSOtherIDSummary" scope="prototype"/>
+    <!-- Text report views -->
+    <bean id="text.referenceSummaryReport" class="org.jax.mgi.fewi.view.TextReferenceSummary" scope="prototype"/>
+    <bean id="text.relationshipSummaryReport" class="org.jax.mgi.fewi.view.TextRelationshipSummary" scope="prototype"/>
+    <bean id="text.tissueSummaryReport" class="org.jax.mgi.fewi.view.TextTissueSummary" scope="prototype"/>
+    <bean id="text.batchSummaryReport" class="org.jax.mgi.fewi.view.TextBatchSummary" scope="prototype"/>
+    <bean id="text.goMarkerSummaryReport" class="org.jax.mgi.fewi.view.TextGoMarkerSummary" scope="prototype"/>
+    <bean id="text.goReferenceSummaryReport" class="org.jax.mgi.fewi.view.TextGoReferenceSummary" scope="prototype"/>
+    <bean id="text.goTermSummaryReport" class="org.jax.mgi.fewi.view.TextGoTermSummary" scope="prototype"/>
+    <bean id="text.alleleSummaryReport" class="org.jax.mgi.fewi.view.TextAlleleSummary" scope="prototype"/>
+    <bean id="text.markerSummaryReport" class="org.jax.mgi.fewi.view.TextMarkerSummary" scope="prototype"/>
+    <bean id="text.gxdResultsSummaryReport" class="org.jax.mgi.fewi.view.TextGxdResultsSummary" scope="prototype"/>
+    <bean id="text.gxdMarkersSummaryReport" class="org.jax.mgi.fewi.view.TextGxdMarkersSummary" scope="prototype"/>
+    <bean id="text.hdpMarkersSummaryReport" class="org.jax.mgi.fewi.view.TextHdpMarkersSummary" scope="prototype"/>
+    <bean id="text.hdpDiseaseSummaryReport" class="org.jax.mgi.fewi.view.TextHdpDiseaseSummary" scope="prototype"/>
+    <bean id="text.snpSummaryReport" class="org.jax.mgi.fewi.view.TextSnpResultsSummary" scope="prototype"/>
+    <bean id="text.diseaseModelTabReport" class="org.jax.mgi.fewi.view.TextDiseaseModelTab" scope="prototype"/>
+    <bean id="text.diseaseGeneTabReport" class="org.jax.mgi.fewi.view.TextDiseaseGeneTab" scope="prototype"/>
+    <bean id="text.statisticsReport" class="org.jax.mgi.fewi.view.TextStatisticSummary" scope="prototype"/>
+    <bean id="text.strainSummaryReport" class="org.jax.mgi.fewi.view.TextStrainSummary" scope="prototype"/>
+    <bean id="text.qsFeatureSummaryReport" class="org.jax.mgi.fewi.view.TextQSFeatureSummary" scope="prototype"/>
+    <bean id="text.qsAlleleSummaryReport" class="org.jax.mgi.fewi.view.TextQSAlleleSummary" scope="prototype"/>
+    <bean id="text.qsVocabSummaryReport" class="org.jax.mgi.fewi.view.TextQSVocabSummary" scope="prototype"/>
+    <bean id="text.qsStrainSummaryReport" class="org.jax.mgi.fewi.view.TextQSStrainSummary" scope="prototype"/>
+    <bean id="text.qsOtherIDSummaryReport" class="org.jax.mgi.fewi.view.TextQSOtherIDSummary" scope="prototype"/>
+    <bean id="text.fooSummaryReport" class="org.jax.mgi.fewi.view.TextFooSummary" scope="prototype"/>
+    <!-- Resolves view names to protected .jsp resources within the /WEB-INF/views directory -->
     <bean class="org.springframework.web.servlet.view.InternalResourceViewResolver">
         <property name="order" value="2" />
         <property name="prefix" value="/WEB-INF/jsp/"/>
@@ -81,15 +123,11 @@
             </list>
         </property>
     </bean>
-
-
     
     <!-- allows file uploading to work and sets max size -->
-	<bean id="multipartResolver"
-    class="org.springframework.web.multipart.support.StandardServletMultipartResolver"/>
-    
+    <bean id="multipartResolver"
+        class="org.springframework.web.multipart.support.StandardServletMultipartResolver"/>
     <mvc:resources mapping="/assets/**" location="/"/>
-
     <!-- Allows static resources to be accessed through the Spring DispatcherServlet -->
     <mvc:default-servlet-handler />
 </beans>
