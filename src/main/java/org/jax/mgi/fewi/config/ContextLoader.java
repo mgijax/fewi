@@ -61,7 +61,8 @@ public class ContextLoader implements ApplicationContextAware, ServletContextAwa
     }
 
     private void loadProperties(String filename) throws IOException {
-        Resource resource = ac.getResource(filename);
+        Resource resource = ac.getResource("/WEB-INF/properties/" + filename);
+        logger.info("Loading configuration: {}", resource.getDescription());
         Properties loaded = PropertiesLoaderUtils.loadProperties(resource);
         properties.putAll(loaded);
     }
