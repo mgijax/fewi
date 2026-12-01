@@ -2,12 +2,10 @@ package org.jax.mgi.fewi.finder;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
-import org.hibernate.Criteria;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
-import org.hibernate.criterion.Order;
-import org.hibernate.criterion.Restrictions;
 import org.jax.mgi.fe.datamodel.VocabTerm;
 import org.jax.mgi.fe.datamodel.VocabTermID;
 import org.jax.mgi.fewi.hunter.SolrAnatomyTermHunter;
@@ -23,6 +21,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
+
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 
 
 /*-------*/
@@ -59,34 +62,29 @@ public class VocabularyFinder
      * all terms in the specified vocabulary.
      */
     @SuppressWarnings("unchecked")
-	public List<VocabTerm> getVocabSubset(String vocabName, String subsetLetter)
-    {
-    	Session s = sessionFactory.getCurrentSession();
-    	Criteria query = s.createCriteria(VocabTerm.class);
-    	query.add(Restrictions.eq("vocabName",vocabName))
-    		.add(Restrictions.eq("isObsolete",0));
-    	if (subsetLetter == null) {
-    		logger.debug("Retrieving all terms in: " + vocabName);
-
-    	} else if(subsetLetter.equals("0-9"))
-    	{
-    		// need to OR all the numbers
-    		query.add(Restrictions.disjunction()
-    				.add(Restrictions.ilike("term","0%"))
-    				.add(Restrictions.ilike("term","1%"))
-    				.add(Restrictions.ilike("term","2%"))
-    				.add(Restrictions.ilike("term","3%"))
-    				.add(Restrictions.ilike("term","4%"))
-    			    .add(Restrictions.ilike("term","5%"))
-    			    .add(Restrictions.ilike("term","6%"))
-    			    .add(Restrictions.ilike("term","7%"))
-    			    .add(Restrictions.ilike("term","8%"))
-    			    .add(Restrictions.ilike("term","9%"))
-    		);
-    	}
-    	else query.add(Restrictions.ilike("term",subsetLetter+"%"));
-    	query.addOrder(Order.asc("term"));
-    	return query.list();
+    public List<VocabTerm> getVocabSubset(String vocabName, String subsetLetter) {
+        Session s = sessionFactory.getCurrentSession();
+        CriteriaBuilder cb = s.getCriteriaBuilder();
+        CriteriaQuery<VocabTerm> cq = cb.createQuery(VocabTerm.class);
+        Root<VocabTerm> root = cq.from(VocabTerm.class);
+        List<Predicate> predicates = new ArrayList<>();
+        predicates.add(cb.equal(root.get("vocabName"), vocabName));
+        predicates.add(cb.equal(root.get("isObsolete"), 0));
+        if (subsetLetter == null) {
+            logger.debug("Retrieving all terms in: " + vocabName);
+        } else if (subsetLetter.equals("0-9")) {
+            List<Predicate> numbers = new ArrayList<>();
+            for (int i = 0; i <= 9; i++) {
+                numbers.add(cb.like(cb.lower(root.get("term")), i + "%"));
+            }
+            predicates.add(cb.or(numbers.toArray(new Predicate[0])));
+        } else {
+            predicates.add(cb.like(cb.lower(root.get("term")), subsetLetter.toLowerCase(Locale.ROOT) + "%"));
+        }
+        cq.select(root)
+          .where(cb.and(predicates.toArray(new Predicate[0])))
+          .orderBy(cb.asc(root.get("term")));
+        return s.createQuery(cq).getResultList();
     }
 
     public List<VocabTerm> getTermByID(String id) {

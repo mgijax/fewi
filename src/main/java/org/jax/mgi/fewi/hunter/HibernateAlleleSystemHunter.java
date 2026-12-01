@@ -1,10 +1,16 @@
+
 package org.jax.mgi.fewi.hunter;
 
+import java.util.ArrayList;
 import java.util.List;
 
-import org.hibernate.Criteria;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+
+import org.hibernate.Session;
 import org.hibernate.SessionFactory;
-import org.hibernate.criterion.Restrictions;
 import org.jax.mgi.fe.datamodel.AlleleSystem;
 import org.jax.mgi.fewi.searchUtil.Filter;
 import org.jax.mgi.fewi.searchUtil.SearchConstants;
@@ -15,70 +21,57 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
-
 @Repository
-public class HibernateAlleleSystemHunter
-{
-    // instance variables
- 
-    // logger for the class
+public class HibernateAlleleSystemHunter {
     private final Logger logger = LoggerFactory.getLogger(HibernateAlleleSystemHunter.class);
-    
+
     @Autowired
     private SessionFactory sessionFactory;
 
-	
-    // public instance methods
+    public void hunt(SearchParams searchParams, SearchResults<AlleleSystem> searchResults) {
+        logger.debug("-> HibernateAlleleSystemHunter.hunt()");
+        List<Filter> fList = searchParams.getFilter().getNestedFilters();
+        if (fList == null) {
+            logger.debug("no filters; return empty");
+            return;
+        }
 
-    public void hunt(SearchParams searchParams, SearchResults<AlleleSystem> searchResults)
-    {
-        logger.debug("-> HibernateAlleleSystemHunter.hunt()");         
+        Session s = sessionFactory.getCurrentSession();
+        CriteriaBuilder cb = s.getCriteriaBuilder();
+        CriteriaQuery<AlleleSystem> cq = cb.createQuery(AlleleSystem.class);
+        Root<AlleleSystem> root = cq.from(AlleleSystem.class);
+        List<Predicate> predicates = new ArrayList<>();
 
-    	List<Filter> fList = searchParams.getFilter().getNestedFilters();
-		if (fList == null) {
-		    logger.debug("no filters; return empty");
-		    return;
-		}
-		
-		Criteria criteria = sessionFactory.getCurrentSession().createCriteria(AlleleSystem.class);
+        for (Filter f : fList) {
+            String prop = f.getProperty();
+            if (SearchConstants.ALL_ID.equals(prop)) {
+                predicates.add(cb.equal(root.get("alleleID"), f.getValue()));
+                logger.debug("adding alleleId={}", f.getValue());
+            } else if (SearchConstants.CRE_SYSTEM_KEY.equals(prop)) {
+                predicates.add(cb.equal(root.get("systemKey"), f.getValue()));
+                logger.debug("adding systemKey={}", f.getValue());
+            } else if (SearchConstants.CRE_SYSTEM.equals(prop)) {
+                predicates.add(cb.equal(root.get("system"), f.getValue()));
+                logger.debug("adding system={}", f.getValue());
+            } else {
+                logger.debug("unknown filter ({}); return empty", prop);
+                return;
+            }
+        }
 
-		for (Filter f : fList) {
-		    String prop = f.getProperty();
-		    if (SearchConstants.ALL_ID.equals(prop)) {
-		    	 criteria.add(Restrictions.eq("alleleID", f.getValue()));
-		    	 logger.debug("adding alleleId=" + f.getValue());
-		    } else if (SearchConstants.CRE_SYSTEM_KEY.equals(prop)) {
-		    	criteria.add(Restrictions.eq("systemKey", f.getValue()));
-		    	logger.debug("adding systemKey=" + f.getValue());
-		    } else if (SearchConstants.CRE_SYSTEM.equals(prop)) {
-		    	criteria.add(Restrictions.eq("system", f.getValue()));
-		    	logger.debug("adding system=" + f.getValue());
-		    } else {
-				if (prop != null) {
-				    logger.debug("unknown filter (" + prop + "); return empty");
-				} else {
-				    logger.debug("unknown filter (null); return empty");
-				}
-				return;
-		    }
-		}
+        cq.select(root).where(predicates.toArray(new Predicate[0]));
+        logger.debug("run query: {}", cq);
 
-    	logger.debug("run query__: " + criteria.toString());
-    	
-    	criteria.setMaxResults(searchParams.getPageSize());
-    	criteria.setFirstResult(searchParams.getStartIndex());
-    	
-    	
-        @SuppressWarnings("unchecked")
-        List<AlleleSystem> qr = criteria.list();
-        
-        logger.debug("This is the size of the results: " + qr.size());
-        logger.debug("-> query complete" );
+        List<AlleleSystem> qr = s.createQuery(cq)
+            .setMaxResults(searchParams.getPageSize())
+            .setFirstResult(searchParams.getStartIndex())
+            .getResultList();
 
-        
-        logger.debug("-> results parsed" );
-               
+        logger.debug("This is the size of the results: {}", qr.size());
+        logger.debug("-> query complete");
+        logger.debug("-> results parsed");
+
         searchResults.setTotalCount(qr.size());
-        searchResults.setResultObjects(qr);        
+        searchResults.setResultObjects(qr);
     }
 }

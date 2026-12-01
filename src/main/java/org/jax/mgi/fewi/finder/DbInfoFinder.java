@@ -6,15 +6,17 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
 
-import org.hibernate.Criteria;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
-import org.hibernate.criterion.Restrictions;
 import org.jax.mgi.fe.datamodel.DatabaseInfo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
+
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Root;
 
 
 /*-------*/
@@ -42,27 +44,25 @@ public class DbInfoFinder {
     /*
      * Get the MGD source database date
      */
-    @SuppressWarnings("unchecked")
-	public Date getSourceDatabaseDate() {
-    	if (dbDate != null) { return dbDate; }
-    	
-    	Session s = sessionFactory.getCurrentSession();
-    	Criteria query = s.createCriteria(DatabaseInfo.class);
-    	query.add(Restrictions.eq("name", "built from mgd database date"));
-    	
-    	List<DatabaseInfo> infos = query.list();
-    	if (infos.size() > 0){
-    		DatabaseInfo info = infos.get(0);
-    		DateFormat df = new SimpleDateFormat ("yyyy-MM-dd HH:mm:ss");
-			try {
-				dbDate = df.parse(info.getValue());
-				return dbDate;
-			} catch (ParseException e) {
-				logger.error("Could not convert database date", e);
-				e.printStackTrace();
-			}
-    	}
-    	return null;
+    public Date getSourceDatabaseDate() {
+        if (dbDate != null) return dbDate;
+        Session s = sessionFactory.getCurrentSession();
+        CriteriaBuilder cb = s.getCriteriaBuilder();
+        CriteriaQuery<DatabaseInfo> cq = cb.createQuery(DatabaseInfo.class);
+        Root<DatabaseInfo> root = cq.from(DatabaseInfo.class);
+        cq.select(root).where(cb.equal(root.get("name"), "built from mgd database date"));
+        List<DatabaseInfo> infos = s.createQuery(cq).setMaxResults(1).getResultList();
+        if (!infos.isEmpty()) {
+            DatabaseInfo info = infos.get(0);
+            DateFormat df = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+            try {
+                dbDate = df.parse(info.getValue());
+                return dbDate;
+            } catch (ParseException e) {
+                logger.error("Could not convert database date", e);
+            }
+        }
+        return null;
     }
 
 }

@@ -2,46 +2,38 @@ package org.jax.mgi.fewi.finder;
 
 import java.util.List;
 
-import org.hibernate.Criteria;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Root;
+
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
-import org.hibernate.criterion.Order;
-import org.hibernate.criterion.Restrictions;
 import org.jax.mgi.fe.datamodel.GlossaryTerm;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
-
-/*-------*/
-/* class */
-/*-------*/
-
-/*
- * This finder is responsible for finding glossary terms
- */
-
 @Repository
-public class GlossaryFinder 
-{
-    
-    @Autowired
-	private SessionFactory sessionFactory;
+public class GlossaryFinder {
 
+    @Autowired
+    private SessionFactory sessionFactory;
 
     /* returns all glossary terms for the index page */
-    @SuppressWarnings("unchecked")
-	public List<GlossaryTerm> getGlossaryIndex()
-    {
-    	Session s = sessionFactory.getCurrentSession();
-    	Criteria query = s.createCriteria(GlossaryTerm.class);
-    	query.addOrder(Order.asc("displayName"));
-    	return query.list();
+    public List<GlossaryTerm> getGlossaryIndex() {
+        Session s = sessionFactory.getCurrentSession();
+        CriteriaBuilder cb = s.getCriteriaBuilder();
+        CriteriaQuery<GlossaryTerm> cq = cb.createQuery(GlossaryTerm.class);
+        Root<GlossaryTerm> root = cq.from(GlossaryTerm.class);
+        cq.select(root).orderBy(cb.asc(root.get("displayName")));
+        return s.createQuery(cq).getResultList();
     }
-    
-	public GlossaryTerm getGlossaryTerm(String glossaryKey)
-    {
-    	Session s = sessionFactory.getCurrentSession();
-    	Criteria query = s.createCriteria(GlossaryTerm.class).add(Restrictions.eq("glossaryKey", glossaryKey));
-    	return (GlossaryTerm) query.uniqueResult();
+
+    public GlossaryTerm getGlossaryTerm(String glossaryKey) {
+        Session s = sessionFactory.getCurrentSession();
+        CriteriaBuilder cb = s.getCriteriaBuilder();
+        CriteriaQuery<GlossaryTerm> cq = cb.createQuery(GlossaryTerm.class);
+        Root<GlossaryTerm> root = cq.from(GlossaryTerm.class);
+        cq.select(root).where(cb.equal(root.get("glossaryKey"), glossaryKey));
+        return s.createQuery(cq).uniqueResult();
     }
 }

@@ -3,7 +3,7 @@ package org.jax.mgi.fewi.controller;
 import java.util.List;
 import java.util.ArrayList;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.jax.mgi.fe.datamodel.Antibody;
 import org.jax.mgi.fe.datamodel.Marker;

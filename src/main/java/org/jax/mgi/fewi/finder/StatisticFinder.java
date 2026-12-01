@@ -5,13 +5,15 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.hibernate.Criteria;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
-import org.hibernate.criterion.Order;
 import org.jax.mgi.fe.datamodel.Statistic;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
+
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Root;
 
 
 /*-------*/
@@ -36,15 +38,17 @@ public class StatisticFinder
      * Return all statistics
      */
     @SuppressWarnings("unchecked")
-   	public List<Statistic> getAllStatistics()
-       {
-       	Session s = sessionFactory.getCurrentSession();
-       	Criteria query = s.createCriteria(Statistic.class);
-       	
-       	query.addOrder(Order.asc("groupSequenceNum"));
-       	query.addOrder(Order.asc("sequenceNum"));
-       	return query.list();
-       }
+    public List<Statistic> getAllStatistics() {
+        Session s = sessionFactory.getCurrentSession();
+        CriteriaBuilder cb = s.getCriteriaBuilder();
+        CriteriaQuery<Statistic> cq = cb.createQuery(Statistic.class);
+        Root<Statistic> root = cq.from(Statistic.class);
+        cq.select(root).orderBy(
+            cb.asc(root.get("groupSequenceNum")),
+            cb.asc(root.get("sequenceNum"))
+        );
+        return s.createQuery(cq).getResultList();
+    }
     
     /* fill the statisticCache with results from the database; is a no-op if already populated.
      */

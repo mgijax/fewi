@@ -3,7 +3,7 @@ package org.jax.mgi.fewi.test.mock;
 import java.util.ArrayList;
 import java.util.List;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpSession;
 
 import org.jax.mgi.fewi.hmdc.controller.DiseasePortalController;

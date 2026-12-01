@@ -3,9 +3,6 @@ package org.jax.mgi.fewi.view;
 import java.util.List;
 import java.util.Map;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.streaming.SXSSFWorkbook;
@@ -14,6 +11,9 @@ import org.jax.mgi.fe.datamodel.AnnotationInferredFromID;
 import org.jax.mgi.fe.datamodel.AnnotationProperty;
 import org.jax.mgi.fe.datamodel.Reference;
 import org.jax.mgi.fewi.util.NotesTagConverter;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 public class BigExcelGoMarkerSummary extends AbstractBigExcelView {
 

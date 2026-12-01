@@ -2,63 +2,56 @@ package org.jax.mgi.fewi.finder;
 
 import java.util.List;
 
-import org.hibernate.Criteria;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Root;
+
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
-import org.hibernate.criterion.Order;
-import org.hibernate.criterion.Projections;
-import org.hibernate.criterion.Restrictions;
 import org.jax.mgi.fe.datamodel.MarkerTissueCount;
 import org.jax.mgi.fewi.searchUtil.Paginator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
-
-/*-------*/
-/* class */
-/*-------*/
-
-/*
- * This finder is responsible for finding foo(s)
- */
-
 @Repository
 public class MarkerTissueCountFinder {
 
-    /*--------------------*/
-    /* instance variables */
-    /*--------------------*/
-    
     @Autowired
-	private SessionFactory sessionFactory;
+    private SessionFactory sessionFactory;
 
-    /*---------------------------------*/
-    /* Retrieval of multiple tissues
-    /*---------------------------------*/
+    public List<MarkerTissueCount> getTissues(String mrkKey) {
+        return getTissues(mrkKey, null);
+    }
 
-    public List<MarkerTissueCount> getTissues(String mrkKey)
-    {
-    	return getTissues(mrkKey,null);
+    public List<MarkerTissueCount> getTissues(String mrkKey, Paginator page) {
+        Session s = sessionFactory.getCurrentSession();
+        CriteriaBuilder cb = s.getCriteriaBuilder();
+        CriteriaQuery<MarkerTissueCount> cq = cb.createQuery(MarkerTissueCount.class);
+        Root<MarkerTissueCount> root = cq.from(MarkerTissueCount.class);
+
+        cq.select(root)
+          .where(cb.equal(root.get("markerKey"), Integer.parseInt(mrkKey)))
+          .orderBy(cb.asc(root.get("sequenceNum")));
+
+        var query = s.createQuery(cq);
+
+        if (page != null) {
+            query.setFirstResult(page.getStartIndex());
+            query.setMaxResults(page.getResults());
+        }
+
+        return query.getResultList();
     }
-    
-	@SuppressWarnings("unchecked")
-	public List<MarkerTissueCount> getTissues(String mrkKey,Paginator page)
-    {
-    	Session s = sessionFactory.getCurrentSession();
-    	Criteria query = s.createCriteria(MarkerTissueCount.class).add(Restrictions.eq("markerKey", Integer.parseInt(mrkKey)));
-    	if(page!=null)
-    	{
-    		query.setFirstResult(page.getStartIndex());
-    		query.setMaxResults(page.getResults());
-    	}
-    	query.addOrder(Order.asc("sequenceNum"));
-    	return query.list();
+
+    public Integer getTissueTotalCount(String mrkKey) {
+        Session s = sessionFactory.getCurrentSession();
+        CriteriaBuilder cb = s.getCriteriaBuilder();
+        CriteriaQuery<Long> cq = cb.createQuery(Long.class);
+        Root<MarkerTissueCount> root = cq.from(MarkerTissueCount.class);
+
+        cq.select(cb.count(root))
+          .where(cb.equal(root.get("markerKey"), Integer.parseInt(mrkKey)));
+
+        return Math.toIntExact(s.createQuery(cq).getSingleResult());
     }
-	
-	public Integer getTissueTotalCount(String mrkKey)
-	{
-		Session s = sessionFactory.getCurrentSession();
-    	Criteria query = s.createCriteria(MarkerTissueCount.class).add(Restrictions.eq("markerKey", Integer.parseInt(mrkKey)));
-    	return ((Number) query.setProjection(Projections.rowCount()).uniqueResult()).intValue();
-	}
 }

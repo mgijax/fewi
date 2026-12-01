@@ -1,6 +1,6 @@
 package org.jax.mgi.fewi.controller;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.jax.mgi.fewi.util.SlowEventMonitor;
 import org.jax.mgi.fewi.util.UserMonitor;

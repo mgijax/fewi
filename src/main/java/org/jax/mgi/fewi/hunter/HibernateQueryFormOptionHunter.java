@@ -4,8 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.apache.commons.lang.StringUtils;
-import org.hibernate.Query;
 import org.hibernate.SessionFactory;
+import org.hibernate.query.Query;
+import org.jax.mgi.fe.datamodel.BatchMarkerId;
 import org.jax.mgi.fe.datamodel.QueryFormOption;
 import org.jax.mgi.fewi.searchUtil.Filter;
 import org.jax.mgi.fewi.searchUtil.SearchConstants;
@@ -65,10 +66,11 @@ public class HibernateQueryFormOptionHunter {
 		int pageSize = searchParams.getPageSize();
 		int startIndex = searchParams.getStartIndex();
 
-		Query query = sessionFactory.getCurrentSession().createQuery(hql.toString());
+		Query<QueryFormOption> query = sessionFactory.getCurrentSession()
+			    .createQuery(hql.toString(), QueryFormOption.class);		
 		logger.debug("-> filter parsed");
 
-		List<QueryFormOption> qr = query.list();
+		List<QueryFormOption> qr = query.getResultList();
 		logger.debug("This is the size of the results: " + qr.size());
 		logger.debug("-> query complete");
 

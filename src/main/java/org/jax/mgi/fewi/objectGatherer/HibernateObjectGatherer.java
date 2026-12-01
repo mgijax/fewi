@@ -1,3 +1,4 @@
+
 package org.jax.mgi.fewi.objectGatherer;
 
 import java.util.ArrayList;
@@ -5,10 +6,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.metamodel.EntityType;
+import jakarta.persistence.metamodel.SingularAttribute;
+
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
-import org.hibernate.criterion.Restrictions;
-import org.hibernate.metadata.ClassMetadata;
+import org.jax.mgi.fewi.objectGatherer.ObjectGathererInterface;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,194 +23,134 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class HibernateObjectGatherer<T> implements ObjectGathererInterface<T> {
+    private final Logger logger = LoggerFactory.getLogger(HibernateObjectGatherer.class);
+    @Autowired
+    private SessionFactory sessionFactory;
 
-	private final Logger logger = LoggerFactory.getLogger(HibernateObjectGatherer.class);
-
-	@Autowired
-	private SessionFactory sessionFactory;
-
-	/**
-	 * Get a single object
-	 */
-	@SuppressWarnings("unchecked")
-	@Transactional(readOnly = true)
-	public T get(Class<T> modelObj, String keyStr) {
-
-        logger.debug("gathering object for keys - " + keyStr);
-
+    @Transactional(readOnly = true)
+    public T get(Class<T> modelObj, String keyStr) {
+        logger.debug("gathering object for keys - {}", keyStr);
+        if (sessionFactory == null || modelObj == null) {
+            logger.warn("null sessionFactory or model class");
+            return null;
+        }
         Integer key = Integer.parseInt(keyStr);
-		if (sessionFactory != null && modelObj != null){
-			Session s = sessionFactory.getCurrentSession();
-			return (T)s.get(modelObj, key);
-		}
+        return sessionFactory.getCurrentSession().get(modelObj, key);
+    }
 
-		// problem conditions
-		if (sessionFactory == null){
-			System.out.println("null sessionFactory");
-		}
-		if (modelObj == null){
-			System.out.println("null type");
-		}
-		return null;
-	}
-
-
-    /**
-     * Get a list of objects;  doesn't use Criteria query, and instead
-     * gathers the objects individually.  Useful to see which object
-     * is throwing an exception during instantiation
-     */
     @Transactional(readOnly = true)
     public List<T> getIndividually(Class<T> modelObj, List<String> keys) {
-
-        logger.debug("gathering objects for keys - " + keys);
-
-        List<T> results = new ArrayList<T>();
-
+        logger.debug("gathering objects for keys - {}", keys);
+        List<T> results = new ArrayList<>();
         for (String key : keys) {
             results.add(this.get(modelObj, key));
         }
         return results;
     }
 
+    @Transactional(readOnly = true)
+    public List<T> get(Class<T> modelObj, List<String> keys) {
+        return get(modelObj, keys, "primary key", "int");
+    }
 
-	/**
-	 * Get a list of objects
-	 * default is by primary key
-	 */
-	@Transactional(readOnly = true)
-	public List<T> get(Class<T> modelObj, List<String> keys) {
+    @Transactional(readOnly = true)
+    public List<T> get(Class<T> modelObj, String key, String fieldName) {
+        List<String> keys = new ArrayList<>();
+        keys.add(key);
+        return get(modelObj, keys, fieldName, "String");
+    }
 
-		return get(modelObj,keys,"primary key","int");
-	}
-	
-	@Transactional(readOnly = true)
-	public List<T> get(Class<T> modelObj, String key, String fieldName) {
+    @Transactional(readOnly = true)
+    public List<T> get(Class<T> modelObj, List<String> keys, String fieldName) {
+        return get(modelObj, keys, fieldName, "String");
+    }
 
-		ArrayList<String> keys = new ArrayList<String>();
-		keys.add(key);
-		return get(modelObj,keys,fieldName,"String");
-	}
+    @Transactional(readOnly = true)
+    public List<T> get(Class<T> modelObj, List<String> keys, String fieldName, String fieldType) {
+        logger.debug("HibernateObjectGatherer.get(): {} object keys submitted", keys.size());
+        List<T> orderedResults = new ArrayList<>();
+        if (keys.isEmpty()) return orderedResults;
 
-	@Transactional(readOnly = true)
-	public List<T> get(Class<T> modelObj, List<String> keys, String fieldName) {
+        Session s = sessionFactory.getCurrentSession();
+        CriteriaBuilder cb = s.getCriteriaBuilder();
+        List<Object> keyObjs = formatKeys(keys, fieldType);
+        List<T> queryResults = new ArrayList<>();
 
-		return get(modelObj,keys,fieldName,"String");
-	}
-	
-	/**
-	 * Get a list of objects
-	 * by specified field name
-	 */
-	@SuppressWarnings("unchecked")
-	@Transactional(readOnly = true)
-	public List<T> get(Class<T> modelObj, List<String> keys, String fieldName,String fieldType) {
+        String queryField = fieldName.equals("primary key")
+                ? getPrimaryKeyField(modelObj)
+                : fieldName;
 
-		logger.debug("HibernateObjectGatherer.get() : " +
-			keys.size() + " object keys submitted");
+        int step = 10000;
+        for (int begin = 0; begin < keyObjs.size(); begin += step) {
+            int end = Math.min(begin + step, keyObjs.size());
+            List<Object> inList = keyObjs.subList(begin, end);
 
-		// get necessary Hibernate objects
-		Session s = sessionFactory.getCurrentSession();
-		ClassMetadata meta = sessionFactory.getClassMetadata(modelObj);
+            CriteriaQuery<T> cq = cb.createQuery(modelObj);
+            Root<T> root = cq.from(modelObj);
+            cq.select(root).where(root.get(queryField).in(inList));
 
-		// collections to process results
-		List<T> queryResults = new ArrayList<T>();
-		Map<String, T> resultsMap = new LinkedHashMap<String, T>();
-		List<T> orderedResults = new ArrayList<T>();
+            queryResults.addAll(s.createQuery(cq).getResultList());
+        }
 
-		// if no keys to lookup, return empty list
-		if (keys.size() == 0){
-			return orderedResults;
-		}
+        logger.debug("HibernateObjectGatherer.get(): Got all from database");
 
-		// format the keys to Integer objects if possible
-		List<Object> keyObjs = formatKeys(keys,fieldType);
-		
-		// get results chunking if needed.
-		int step = 10000;
-		String queryField = fieldName.equals("primary key") ? "id" : fieldName;
-		if (keyObjs.size() > 10000) {
-			int begin = 0;
-			int end = step;
+        Map<String, T> resultsMap = new LinkedHashMap<>();
+        for (T result : queryResults) {
+            Object value = fieldName.equals("primary key")
+                    ? s.getIdentifier(result)
+                    : s.getEntityManagerFactory()
+                        .getPersistenceUnitUtil()
+                        .getIdentifier(result);
 
-			while (begin < keyObjs.size()) {
-				if (end > keyObjs.size()) {
-					end = keyObjs.size();
-				}
+            if (!fieldName.equals("primary key")) {
+                value = getPropertyValue(result, fieldName);
+            }
+            if (value != null) {
+                resultsMap.put(value.toString(), result);
+            }
+        }
 
-				List<Object> inList = keyObjs.subList(begin, end);
+        for (String key : keys) {
+            T result = resultsMap.get(key);
+            if (result != null) orderedResults.add(result);
+        }
 
-				queryResults.addAll(s.createCriteria(modelObj).add(Restrictions.in(queryField, inList)).list());
-				begin += step;
-				end += step;
-			}
+        logger.debug("HibernateObjectGatherer.get(): Re-ordered results; Finished");
+        return orderedResults;
+    }
 
-		}
-		else {
-			queryResults = s.createCriteria(modelObj).add(Restrictions.in(queryField, keyObjs)).list();
-		}
+    private String getPrimaryKeyField(Class<T> modelObj) {
+        EntityType<T> entityType = sessionFactory.getMetamodel().entity(modelObj);
+        return entityType.getId(entityType.getIdType().getJavaType()).getName();
+    }
 
-		logger.debug("HibernateObjectGatherer.get() : Got all from database");
+    private Object getPropertyValue(T entity, String fieldName) {
+        try {
+            var descriptor = java.beans.Introspector
+                .getBeanInfo(entity.getClass())
+                .getPropertyDescriptors();
+            for (var property : descriptor) {
+                if (property.getName().equals(fieldName) && property.getReadMethod() != null) {
+                    return property.getReadMethod().invoke(entity);
+                }
+            }
+            throw new IllegalArgumentException("Unknown property: " + fieldName);
+        } catch (Exception e) {
+            throw new IllegalStateException("Cannot read property: " + fieldName, e);
+        }
+    }
 
-		// load results into Map keyed by id
-		if(fieldName.equals("primary key"))
-		{
-		String id;
-			for (T r : queryResults) {
-				id = s.getIdentifier(r).toString();
-				//id = meta.getIdentifier(r, s.getEntityMode()).toString();
-				resultsMap.put(id, r);
-			}
-		}
-		else
-		{
-			for (T r : queryResults) {
-				String key = meta.getPropertyValue(r, fieldName).toString();
-				resultsMap.put(key, r);
-			}
-		}
-		// kill queryResults
-		queryResults = null;
-
-		// reorder results
-		for (String t : keys) {
-			// There is a Hibernate bug where it occassionally returns null objects. Not sure how to fix it in the datamodel yet.
-			// This is a catch to prevent nulls from getting to the controllers -kstone 9-18-2012
-			if(resultsMap.get(t)!=null) orderedResults.add(resultsMap.get(t));
-		}
-		
-		//logger.debug("Gatherer time: " + (System.nanoTime() - start)/(60*60*1000F));
-		logger.debug("HibernateObjectGatherer.get() : Re-ordered results; Finished");
-
-		return orderedResults;
-	}
-	
-	/*
-	 * Formats keys to Integer if they parse as ints, else return the original list
-	 */
-	public List<Object> formatKeys(List<String> keys,String fieldType)
-	{
-		List<Object> keyObjs = new ArrayList<Object>();
-		if(fieldType.equals("int"))
-		{
-			try
-			{
-				// convert keys to Integers
-				for (String key : keys) {
-					keyObjs.add(Integer.parseInt(key));
-				}
-				return keyObjs;
-			}
-			catch (NumberFormatException ne)
-			{
-				// apply default behavior of using strings below
-			}
-		}
-		for(String key : keys)
-		{
-			keyObjs.add(key);
-		}
-		return keyObjs;
-	}
-
+    public List<Object> formatKeys(List<String> keys, String fieldType) {
+        List<Object> keyObjs = new ArrayList<>();
+        if ("int".equals(fieldType)) {
+            try {
+                for (String key : keys) keyObjs.add(Integer.parseInt(key));
+                return keyObjs;
+            } catch (NumberFormatException e) {
+                keyObjs.clear();
+            }
+        }
+        keyObjs.addAll(keys);
+        return keyObjs;
+    }
 }

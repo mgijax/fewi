@@ -11,7 +11,6 @@ import java.util.Map;
 import java.util.Set;
 
 import org.apache.commons.lang.StringUtils;
-import org.hibernate.Query;
 import org.hibernate.SessionFactory;
 import org.jax.mgi.fe.datamodel.BatchMarkerId;
 import org.jax.mgi.fe.datamodel.Marker;
@@ -24,6 +23,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
+
+import org.hibernate.query.Query;
 
 
 @Repository
@@ -115,19 +116,17 @@ public class HibernateBatchSummaryHunter
         logger.debug("-> filter parsed" );   
         
     	// perform HSQL query for BathMarkerIds
-        Query query = sessionFactory.getCurrentSession().createQuery(hql.toString());
-        
-        List<BatchMarkerId> qr = new ArrayList<BatchMarkerId>();
-        
-		int start = 0, end = 0, batchSize = 2000;
-		while (start < idSetLower.size()){
-			end = start + batchSize;
-			if (end > idSetLower.size()) end = idSetLower.size();
-			logger.debug(String.format("batch %d-%d", start, end));
-			query.setParameterList("ids", idSetLower.subList(start, end));				
-			qr.addAll(query.list());
-			start = end;
-		}
+        Query<BatchMarkerId> query = sessionFactory.getCurrentSession()
+        	    .createQuery(hql.toString(), BatchMarkerId.class);
+        	List<BatchMarkerId> qr = new ArrayList<>();
+        	int start = 0, end = 0, batchSize = 2000;
+        	while (start < idSetLower.size()) {
+        	    end = Math.min(start + batchSize, idSetLower.size());
+        	    logger.debug("batch {}-{}", start, end);
+        	    query.setParameterList("ids", idSetLower.subList(start, end));
+        	    qr.addAll(query.getResultList());
+        	    start = end;
+        	}
 		idSetLower = null;
 
         logger.debug("-> query complete" );

@@ -1,29 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
-
 <beans xmlns="http://www.springframework.org/schema/beans" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 		xmlns:p="http://www.springframework.org/schema/p" xmlns:context="http://www.springframework.org/schema/context"
 		xmlns:util="http://www.springframework.org/schema/util"
 		xmlns:jee="http://www.springframework.org/schema/jee" xmlns:tx="http://www.springframework.org/schema/tx"
 		xmlns:mvc="http://www.springframework.org/schema/mvc"
 		xsi:schemaLocation="
-			http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans-3.0.xsd
-			http://www.springframework.org/schema/context http://www.springframework.org/schema/context/spring-context-3.0.xsd
-			http://www.springframework.org/schema/mvc http://www.springframework.org/schema/mvc/spring-mvc-3.0.xsd
-			http://www.springframework.org/schema/jee http://www.springframework.org/schema/jee/spring-jee-2.5.xsd
-			http://www.springframework.org/schema/tx http://www.springframework.org/schema/tx/spring-tx-2.5.xsd
-			http://www.springframework.org/schema/util http://www.springframework.org/schema/util/spring-util-3.0.xsd">
-
+			http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+			http://www.springframework.org/schema/context http://www.springframework.org/schema/context/spring-context.xsd
+			http://www.springframework.org/schema/mvc http://www.springframework.org/schema/mvc/spring-mvc.xsd
+			http://www.springframework.org/schema/jee http://www.springframework.org/schema/jee/spring-jee.xsd
+			http://www.springframework.org/schema/tx http://www.springframework.org/schema/tx/spring-tx.xsd
+			http://www.springframework.org/schema/util http://www.springframework.org/schema/util/spring-util.xsd">
 	<!-- ===================== RESOURCE DEFINITIONS ===================== -->
-
 	<!-- Configurer that replaces ${...} placeholders with values from a properties file -->
 	<!-- (in this case, JDBC-related settings for the dataSource definition below) -->
-	<context:property-placeholder 
+	<context:property-placeholder
 		location="classpath*:**/fewi.properties,
 			classpath*:**/common.solr.properties,
 			classpath*:**/common.fewi.properties,
-			classpath*:**/common.es.properties" 
+			classpath*:**/common.es.properties"
 	/>
-
 	<bean id="configBean" class="org.springframework.beans.factory.config.PropertiesFactoryBean">
 		<property name="locations">
 			<list>
@@ -42,7 +38,6 @@
 			</list>
 		</property>
 	</bean>
-
 	<!-- Resolves view names to protected .jsp resources within the /WEB-INF/views directory -->
 	<bean class="org.springframework.web.servlet.view.InternalResourceViewResolver">
 		<property name="order" value="2" />
@@ -55,7 +50,6 @@
 			</list>
 		</property>
 	</bean>
-
 	<!-- JDBC DataSource for local environments -->
 	<bean id="dataSource" class="org.springframework.jdbc.datasource.SingleConnectionDataSource" destroy-method="destroy">
 		<property name="driverClassName" value="org.postgresql.Driver"/>
@@ -64,30 +58,18 @@
 		<property name="password" value="mgdpub"/>
 		<property name="suppressClose" value="true"/>
 	</bean>
-	
 	<!-- Hibernate SessionFactory -->
-	<bean id="sessionFactory" 
-		class="org.springframework.orm.hibernate4.LocalSessionFactoryBean"
+	<bean id="sessionFactory"
+		class="org.springframework.orm.jpa.hibernate.LocalSessionFactoryBean"
 		p:dataSource-ref="dataSource">
 		<property name="hibernateProperties">
 			<props>
-				<prop key="hibernate.dialect">${hibernate.dialect}</prop>
 				<prop key="hibernate.show_sql">${hibernate.show_sql}</prop>
 				<prop key="hibernate.format_sql">${hibernate.format_sql}</prop>
 				<prop key="hibernate.use_sql_comments">${hibernate.use_sql_comments}</prop>
-				<prop key="hibernate.type">${hibernate.type}</prop>
 				<prop key="hibernate.generate_statistics">${hibernate.generate_statistics}</prop>
-				<prop key="hibernate.cache.use_query_cache">true</prop>
-				<prop key="hibernate.cache.use_second_level_cache">true</prop>
-				<!-- <prop key="hibernate.cache.region.provider_class">
-					net.sf.ehcache.hibernate.SingletonEhCacheRegionFactory
-				</prop> --> 
-				<!-- <prop key="hibernate.cache.provider_class">
-					org.hibernate.cache.EhCacheProvider
-				</prop> -->	 
-				<prop key="hibernate.cache.region.factory_class">
-					org.hibernate.cache.ehcache.EhCacheRegionFactory
-				</prop>
+				<prop key="hibernate.cache.use_query_cache">false</prop>
+				<prop key="hibernate.cache.use_second_level_cache">false</prop>
 			</props>
 		</property>
 		<property name="packagesToScan">
@@ -96,12 +78,10 @@
 			</list>
 		</property>
 	</bean>
-	
-	<bean id="transactionManager" 
-		class="org.springframework.orm.hibernate4.HibernateTransactionManager"
+	<bean id="transactionManager"
+		class="org.springframework.orm.jpa.hibernate.HibernateTransactionManager"
 		p:sessionFactory-ref="sessionFactory"/>
-
-	<!-- 
+	<!--
 	In a non-container environment (such as a test case) we need
 	to wire up the servlet context and inject it to the contextloader
 	manually
@@ -112,7 +92,6 @@
 	</bean>
 	<bean id="request" class="org.springframework.mock.web.MockHttpServletRequest" />
 	<bean id="response" class="org.springframework.mock.web.MockHttpServletResponse" />
-
 	<!--
 	Activates various annotations to be detected in bean classes:
 	Spring's @Required and @Autowired, as well as JSR 250's @Resource.
@@ -125,14 +104,11 @@
 	<context:component-scan base-package="org.jax.mgi.fewi.matrix" />
 	<context:component-scan base-package="org.jax.mgi.fewi.finder" />
 	<context:component-scan base-package="org.jax.mgi.fewi.hunter" />
-    <context:component-scan base-package="org.jax.mgi.fewi.hmdc.controller" />
-    <context:component-scan base-package="org.jax.mgi.fewi.hmdc.finder" />
-    <context:component-scan base-package="org.jax.mgi.fewi.hmdc.hunter" />
 	<context:component-scan base-package="org.jax.mgi.fewi.template" />
 	<context:component-scan base-package="org.jax.mgi.fewi.config" />
 	<context:component-scan base-package="org.jax.mgi.fewi.objectGatherer" />
 	<context:component-scan base-package="org.jax.mgi.fewi.util" />
 	<context:annotation-config/>
+	<tx:annotation-driven transaction-manager="transactionManager"/>
 	<mvc:annotation-driven />
-
 </beans>

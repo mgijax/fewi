@@ -1,6 +1,6 @@
 package org.jax.mgi.fewi.util;
 
-import java.io.UnsupportedEncodingException;
+import java.nio.charset.StandardCharsets;
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import java.util.Collection;
@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.apache.commons.lang.StringEscapeUtils;
 import org.apache.commons.lang.StringUtils;
@@ -663,20 +663,10 @@ public class FormatHelper {
 	}
 
 	public static String encodeQueryString(String query) {
-		if (query == null) {
-			return null;
-		}
-		try {
-			return UriUtils.encodeQuery(query, "UTF-8").replaceAll("%E2%80%99", "%27").replaceAll("'", "%27");
-			// Removed the single quote for %27 if this is not done all links will break due
-			// to "javascript('var=peyer's')"
-			// The %27 gets decoded correctly with the link to the other page
-			// The %E2%80%99 is a right single quote Microsoft products convert single
-			// quotes to this in all their products :-(
-		} catch (UnsupportedEncodingException e) {
-			logger.error("query encode failed", e);
-			return query;
-		}
+	    if (query == null) return null;
+	    return UriUtils.encodeQuery(query, StandardCharsets.UTF_8)
+	        .replace("%E2%80%99", "%27")
+	        .replace("'", "%27");
 	}
 
 	/*

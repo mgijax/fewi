@@ -5,13 +5,11 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-
 import org.apache.poi.ss.formula.FormulaParseException;
-import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
@@ -26,6 +24,9 @@ import org.jax.mgi.fewi.util.BatchMarkerIdWrapper;
 import org.jax.mgi.fewi.util.DBConstants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 public class BigExcelBatchSummary extends AbstractBigExcelView {
 	
@@ -297,11 +298,11 @@ public class BigExcelBatchSummary extends AbstractBigExcelView {
 						addlRow = sheet.createRow(rownum++);
 						for (int i = 0; i < col; i++) {
 							if (row.getCell(i) != null){
-								if (row.getCell(i).getCellType() == Cell.CELL_TYPE_NUMERIC) {
-									addlRow.createCell(i).setCellValue(row.getCell(i).getNumericCellValue());
-								} else if (row.getCell(i).getCellType() == Cell.CELL_TYPE_STRING){
-									addlRow.createCell(i).setCellValue(row.getCell(i).getStringCellValue());
-								}
+								if (row.getCell(i).getCellType() == CellType.NUMERIC) {
+								    addlRow.createCell(i).setCellValue(row.getCell(i).getNumericCellValue());
+								} else if (row.getCell(i).getCellType() == CellType.STRING) {
+								    addlRow.createCell(i).setCellValue(row.getCell(i).getStringCellValue());
+								}								
 							} else {
 								addlRow.createCell(i);
 							}
@@ -317,7 +318,17 @@ public class BigExcelBatchSummary extends AbstractBigExcelView {
 				} 
 					
 				try {
-					workbook.setRepeatingRowsAndColumns(0,0,col,curRow,curRow + combineResults.size());
+//					workbook.setRepeatingRowsAndColumns(0,0,col,curRow,curRow + combineResults.size());
+					if (combineResults.size() > 1) {
+					    for (int i = 0; i < col; i++) {
+					        sheet.addMergedRegion(new CellRangeAddress(
+					            curRow,
+					            curRow + combineResults.size() - 1,
+					            i,
+					            i
+					        ));
+					    }
+					}					
 				} catch (FormulaParseException e) {
 					//logger.debug( "rowspan: " + curRow + " " + (curRow + combineResults.size()));
 					//logger.debug(e.getMessage());

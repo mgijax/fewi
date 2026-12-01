@@ -1,58 +1,54 @@
+
 package org.jax.mgi.fewi.view;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.util.Map;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public abstract class AbstractTextView extends AbstractReportView {
+    private final Logger logger = LoggerFactory.getLogger(AbstractTextView.class);
+    private BufferedWriter writer = null;
+    private static final String CONTENT_TYPE = "text/plain";
 
-	// logger for the class
-	private Logger logger = LoggerFactory.getLogger(AbstractTextView.class);
-	private BufferedWriter writer = null;
-	private static final String CONTENT_TYPE = "text/plain";
+    protected AbstractTextView() {
+        super();
+        setContentType(CONTENT_TYPE);
+    }
 
-	AbstractTextView(){
-		super();
-		setContentType(CONTENT_TYPE);
-	}
+    @Override
+    protected void renderMergedOutputModel(Map<String, Object> model, HttpServletRequest request, HttpServletResponse response) throws Exception {
+        logger.debug("renderMergedOutputModel");
+        BufferedWriter out = new BufferedWriter(response.getWriter());
+        writer = out;
+        try {
+            buildTextDocument(model, out, request, response);
+            out.flush();
+        } finally {
+            writer = null;
+        }
+    }
 
-	@Override
-	protected void renderMergedOutputModel(Map<String, Object> model, HttpServletRequest request, HttpServletResponse response) throws Exception {
-		logger.debug("renderMergedOutputModel");
+    protected void writeIfNotNull(String in) throws IOException {
+        writer.write(in != null ? in : "");
+        writer.write("\t");
+    }
 
-		writer = new BufferedWriter(response.getWriter());
+    protected void writeIfNotNull(Integer i) throws IOException {
+        writeIfNotNull(i != null ? i.toString() : null);
+    }
 
-		// Build Text document.
-		buildTextDocument(model, writer, request, response);
+    protected void endLine() throws IOException {
+        writer.write("\r\n");
+    }
 
-		// Flush to HTTP response.
-		writer.flush(); 
-		writer.close();
-	}
+    public void testRenderMergedOutputModel(Map<String, Object> model, HttpServletRequest request, HttpServletResponse response) throws Exception {
+    }
 
-	protected void writeIfNotNull(String in) throws IOException {
-		if(in != null) {
-			writer.write(in + "\t");
-		} else {
-			writer.write("\t");
-		}
-	}
-
-	protected void writeIfNotNull(Integer i) throws IOException {
-		writeIfNotNull(i.toString());
-	}
-
-	protected void endLine() throws IOException {
-		writer.write("\r\n");
-	}
-	
-	public void testRenderMergedOutputModel(Map<String, Object> model, HttpServletRequest request, HttpServletResponse response) throws Exception { }
-	protected abstract void buildTextDocument(Map<String, Object> model, BufferedWriter writer, HttpServletRequest request, HttpServletResponse response) throws Exception;
-
+    protected abstract void buildTextDocument(Map<String, Object> model, BufferedWriter writer, HttpServletRequest request, HttpServletResponse response) throws Exception;
 }

@@ -2,7 +2,7 @@ package org.jax.mgi.fewi.controller;
 
 import java.util.List;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.jax.mgi.fe.datamodel.ExpressionAssay;
 import org.jax.mgi.fewi.finder.AssayFinder;
