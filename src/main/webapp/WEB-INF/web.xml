@@ -40,7 +40,7 @@
 	</servlet>
     <servlet-mapping>
         <servlet-name>fewi</servlet-name>
-        <url-pattern>/mgi/*</url-pattern>
+        <url-pattern>/</url-pattern>
     </servlet-mapping>
     <!-- SESSION CONFIG -->
     <session-config>
