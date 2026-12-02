@@ -15,18 +15,34 @@
         <listener-class>org.springframework.web.context.ContextLoaderListener</listener-class>
     </listener>
     <!-- FILTERS & FILTER MAPPINGS -->
-    <filter>
-        <filter-name>hibernateFilter</filter-name>
-        <filter-class>org.springframework.orm.jpa.support.OpenEntityManagerInViewFilter</filter-class>
-        <init-param>
-            <param-name>entityManagerFactoryBeanName</param-name>
-            <param-value>sessionFactory</param-value>
-        </init-param>
-    </filter>
-    <filter-mapping>
-        <filter-name>hibernateFilter</filter-name>
-        <url-pattern>/mgi/*</url-pattern>
-    </filter-mapping>
+	<filter>
+	    <filter-name>legacyTrailingSlashFilter</filter-name>
+	    <filter-class>org.springframework.web.filter.DelegatingFilterProxy</filter-class>
+	    <async-supported>true</async-supported>
+	</filter>
+	
+	<filter>
+	    <filter-name>hibernateFilter</filter-name>
+	    <filter-class>org.springframework.orm.jpa.support.OpenEntityManagerInViewFilter</filter-class>
+	    <init-param>
+	        <param-name>entityManagerFactoryBeanName</param-name>
+	        <param-value>sessionFactory</param-value>
+	    </init-param>
+	</filter>
+	
+	<!-- FILTER MAPPINGS -->
+	<filter-mapping>
+	    <filter-name>legacyTrailingSlashFilter</filter-name>
+	    <url-pattern>/*</url-pattern>
+	</filter-mapping>
+	
+	<filter-mapping>
+	    <filter-name>hibernateFilter</filter-name>
+	    <url-pattern>/mgi/*</url-pattern>
+	</filter-mapping>
+    
+    
+    
     <!-- SERVLETS & SERVLET MAPPINGS -->
 	<servlet>
 	    <servlet-name>fewi</servlet-name>

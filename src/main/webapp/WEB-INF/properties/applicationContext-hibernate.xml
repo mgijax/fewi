@@ -51,6 +51,9 @@
 		p:sessionFactory-ref="sessionFactory">
 		<qualifier value="transactionManager"/>
 	</bean>
+	<bean id="legacyTrailingSlashFilter"
+	      class="org.jax.mgi.fewi.config.LegacyTrailingSlashConfig"
+	      factory-method="createFilter"/>	
 	<tx:annotation-driven transaction-manager="transactionManager"/>
 	<context:annotation-config/>
 </beans>
