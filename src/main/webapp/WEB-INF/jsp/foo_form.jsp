@@ -1,4 +1,4 @@
-<form:form method="GET" commandName="fooQueryForm" action="${configBean.FEWI_URL}foo/summary">
+<form:form method="GET" modelAttribute="fooQueryForm" action="${configBean.FEWI_URL}foo/summary">
 	<TABLE WIDTH="100%" class="pad5 borderedTable">			
 	  <!-- row 1-->
 	  <tr>

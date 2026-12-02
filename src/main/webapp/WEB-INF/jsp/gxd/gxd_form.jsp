@@ -139,7 +139,7 @@ span.smallGrey { font-size: 75%; color: #999999; }
 </ul>
 <div class="yui-content">
 <div id="standard-qf">
-<form:form commandName="gxdQueryForm" class="gxdQf">
+<form:form modelAttribute="gxdQueryForm" class="gxdQf">
 <!-- query form table -->
 <table class="pad5 borderedTable" width="100%">
 	<tr>

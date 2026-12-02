@@ -4,7 +4,7 @@ div.top { vertical-align: top }
 div.middle { vertical-align: middle }
 #uploadMessage { font-size: 90%; font-weight: bold; font-style: italic; }
 </style>
-<form:form commandName="gxdBatchQueryForm" class="gxdQf" method="POST" enctype="multipart/form-data" id="gxdBatchQueryForm1">
+<form:form modelAttribute="gxdBatchQueryForm" class="gxdQf" method="POST" enctype="multipart/form-data" id="gxdBatchQueryForm1">
 <!-- query form table -->
 <form:hidden path="batchSubmission" onSubmit="return false;" />
 <table class="pad5 borderedTable" width="100%">

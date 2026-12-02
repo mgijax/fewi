@@ -23,7 +23,7 @@
 </div>
 <!-- end header bar -->
 
-<form:form method="GET" commandName="recombinaseQueryForm" action="/fewi/mgi/recombinase/summary">
+<form:form method="GET" modelAttribute="recombinaseQueryForm" action="/fewi/mgi/recombinase/summary">
 Not a real query form -- for testing purposes only:
 <!-- query form table -->
 <TABLE WIDTH="100%" class="border">

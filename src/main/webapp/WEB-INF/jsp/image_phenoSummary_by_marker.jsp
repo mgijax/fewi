@@ -47,7 +47,7 @@ table.imageTable td{
 <!-- standard marker header -->
 <jsp:include page="marker_header.jsp"></jsp:include><br>
 
-<form:form method="GET" commandName="pagination" action="${configBean.FEWI_URL}image/phenoSummary/marker/${marker.primaryID}">
+<form:form method="GET" modelAttribute="pagination" action="${configBean.FEWI_URL}image/phenoSummary/marker/${marker.primaryID}">
 <input type="hidden" name="startIndex" value="${paginationControls.startIndex}">
 
 <table border=0 cellpadding=1 cellspacing=1 width="100%">

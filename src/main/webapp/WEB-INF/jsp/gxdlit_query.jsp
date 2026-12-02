@@ -16,7 +16,7 @@
 </div>
 <!-- end header bar -->
 
-<form:form method="GET" commandName="gxdLitQueryForm" action="${configBean.FEWI_URL}gxdlit/summary">
+<form:form method="GET" modelAttribute="gxdLitQueryForm" action="${configBean.FEWI_URL}gxdlit/summary">
 
 <!-- query form table -->
 <TABLE WIDTH="100%" class="pad5 borderedTable">

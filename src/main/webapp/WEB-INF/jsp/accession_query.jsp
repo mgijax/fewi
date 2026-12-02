@@ -27,7 +27,7 @@
 
 <table class="detailStructureTable">
 
-<form:form method="GET" commandName="accessionQueryForm" action="${configBean.FEWI_URL}accession/summary">
+<form:form method="GET" modelAttribute="accessionQueryForm" action="${configBean.FEWI_URL}accession/summary">
 <table class="queryStructureTable">
 
   <!-- row 1-->

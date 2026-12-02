@@ -1,4 +1,4 @@
-<form:form commandName="gxdProfileQueryForm" id="gxdProfileQueryForm" class="gxdQf">
+<form:form modelAttribute="gxdProfileQueryForm" id="gxdProfileQueryForm" class="gxdQf">
 <table class="pad5 borderedTable" width="100%">
 	<tr>
 		<td colspan="3" align="left">

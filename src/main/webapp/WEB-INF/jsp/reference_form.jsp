@@ -1,5 +1,5 @@
 <!-- query form table -->
-<form:form method="GET" commandName="referenceQueryForm" action="${configBean.FEWI_URL}reference/summary">
+<form:form method="GET" modelAttribute="referenceQueryForm" action="${configBean.FEWI_URL}reference/summary">
 <TABLE WIDTH="100%" class="pad5 borderedTable">
 	<TR class="queryControls">
 		<TD COLSPAN="2" align="left">
