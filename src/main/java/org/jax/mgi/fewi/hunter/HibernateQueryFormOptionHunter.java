@@ -45,9 +45,9 @@ public class HibernateQueryFormOptionHunter {
 		for (Filter f : fList) {
 			prop = f.getProperty();
 			if (SearchConstants.FORM_NAME.equals(prop)) {
-				clauses.add("form_name = '" + f.getValue() + "'");
+				clauses.add("formName = '" + f.getValue() + "'");
 			} else if (SearchConstants.FIELD_NAME.equals(prop)) {
-				clauses.add("field_name = '" + f.getValue() + "'");
+				clauses.add("fieldName = '" + f.getValue() + "'");
 			} else {
 				if (prop != null) {
 					logger.debug("unknown filter (" + prop + "); return empty");
@@ -59,9 +59,9 @@ public class HibernateQueryFormOptionHunter {
 		}
 
 		hql.append(StringUtils.join(clauses, " and "));
-		hql.append(" order by sequence_num");
+		hql.append(" order by sequenceNum");
 
-		logger.debug("run query: " + hql.toString());
+		logger.info("run query: " + hql.toString());
 
 		int pageSize = searchParams.getPageSize();
 		int startIndex = searchParams.getStartIndex();

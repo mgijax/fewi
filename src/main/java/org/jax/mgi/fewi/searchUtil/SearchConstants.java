@@ -176,8 +176,8 @@ public class SearchConstants {
 	public static final String PHENOTYPE = "phenotype";
 
     // query form options' constants
-    public static final String FORM_NAME	= "form_name";
-    public static final String FIELD_NAME	= "field_name";
+    public static final String FORM_NAME	= "formName";
+    public static final String FIELD_NAME	= "fieldName";
 
     // faux entry;  used by webapp class template
     public static final String FOO_ID            = "foo_id";
