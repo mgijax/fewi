@@ -749,13 +749,13 @@ public class GXDHTController {
 	}
 
 	private Filter genAgeFilter (String ageUnit, String ageRange) {
-		List<List<Float>> ranges = new ArrayList<List<Float>>();
+		List<List<Double>> ranges = new ArrayList<List<Double>>();
 		switch (ageUnit) {
 		case "Ed" : ranges = parseAgeRange(ageRange, 0, 1); break;
-		case "Pd" : ranges = parseAgeRange(ageRange, (float) 21.01, 1); break;
-		case "Pw" : ranges = parseAgeRange(ageRange, (float) 21.01, 7); break;
-		case "Pm" : ranges = parseAgeRange(ageRange, (float) 21.01, 30); break;
-		case "Py" : ranges = parseAgeRange(ageRange, (float) 21.01, 365); break;
+		case "Pd" : ranges = parseAgeRange(ageRange, (double) 21.01, 1); break;
+		case "Pw" : ranges = parseAgeRange(ageRange, (double) 21.01, 7); break;
+		case "Pm" : ranges = parseAgeRange(ageRange, (double) 21.01, 30); break;
+		case "Py" : ranges = parseAgeRange(ageRange, (double) 21.01, 365); break;
 		case "E"  : ranges = parseAgeRange("0-21", 0, 1); break;
 		case "P"  : ranges = parseAgeRange("21.01-1846.0", 0, 1); break;
 		case "A"  : ranges = parseAgeRange("42.01-1846.0", 0, 1); break;
@@ -764,10 +764,10 @@ public class GXDHTController {
 		}
 
 		List<Filter> filterList = new ArrayList<Filter>();
-		for (List<Float> range : ranges) {
-			float rmin = range.get(0);
-			float rmax = range.get(1);
-			if (ageUnit.equals("Ed")) rmax = Math.min(rmax, (float) 21.0);
+		for (List<Double> range : ranges) {
+			double rmin = range.get(0);
+			double rmax = range.get(1);
+			if (ageUnit.equals("Ed")) rmax = Math.min(rmax, (double) 21.0);
 			Filter ageMinFilter = new Filter(SearchConstants.GXD_AGE_MIN,rmin+"",Filter.Operator.OP_GREATER_OR_EQUAL);
                 	Filter ageMaxFilter = new Filter(SearchConstants.GXD_AGE_MAX,rmax+"",Filter.Operator.OP_LESS_OR_EQUAL);
 			filterList.add(Filter.and(Arrays.asList(ageMinFilter,ageMaxFilter)));
@@ -775,17 +775,17 @@ public class GXDHTController {
 		return Filter.or(filterList);
 	}
 
-	private List<List<Float>> parseAgeRange(String ageRange, float base, int multiplier) {
-		List<List<Float>> ranges = new ArrayList<List<Float>>();
+	private List<List<Double>> parseAgeRange(String ageRange, double base, int multiplier) {
+		List<List<Double>> ranges = new ArrayList<List<Double>>();
 		for (String range : ageRange.split(",")) {
-			Float rmin, rmax;
+			Double rmin, rmax;
 			String[] parts = range.split("-");
 			if (parts.length == 2) {
-				rmin = Float.valueOf(parts[0].trim());
-				rmax = Float.valueOf(parts[1].trim());
+				rmin = Double.valueOf(parts[0].trim());
+				rmax = Double.valueOf(parts[1].trim());
 			}
 			else {
-			        rmin = Float.valueOf(range.trim());
+			        rmin = Double.valueOf(range.trim());
 				rmax = rmin;
 			}
 			rmin = base + multiplier * rmin;
