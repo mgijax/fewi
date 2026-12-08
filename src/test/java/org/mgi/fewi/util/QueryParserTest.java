@@ -2,7 +2,7 @@ package org.mgi.fewi.util;
 
 import java.util.List;
 
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.jax.mgi.fewi.util.QueryParser;
 import org.junit.Assert;
 import org.junit.Test;

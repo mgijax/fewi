@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.hibernate.SessionFactory;
 import org.jax.mgi.fe.datamodel.BatchMarkerId;
 import org.jax.mgi.fe.datamodel.Marker;

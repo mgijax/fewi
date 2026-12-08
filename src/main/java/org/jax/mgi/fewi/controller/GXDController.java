@@ -18,7 +18,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.jax.mgi.fe.datamodel.Allele;
 import org.jax.mgi.fe.datamodel.Genotype;
 import org.jax.mgi.fe.datamodel.Marker;

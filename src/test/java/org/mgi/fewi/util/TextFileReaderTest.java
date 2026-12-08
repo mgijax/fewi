@@ -7,7 +7,7 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
 
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.jax.mgi.fewi.util.file.TextFileReader;
 import org.junit.Assert;
 import org.junit.Test;

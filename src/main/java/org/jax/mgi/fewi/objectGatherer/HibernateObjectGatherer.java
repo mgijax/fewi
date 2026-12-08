@@ -35,7 +35,7 @@ public class HibernateObjectGatherer<T> implements ObjectGathererInterface<T> {
             return null;
         }
         Integer key = Integer.parseInt(keyStr);
-        return sessionFactory.getCurrentSession().get(modelObj, key);
+        return sessionFactory.getCurrentSession().find(modelObj, key);
     }
 
     @Transactional(readOnly = true)

@@ -19,7 +19,7 @@ import java.util.TreeMap;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.hibernate.SessionFactory;
 import org.jax.mgi.fe.datamodel.Annotation;
 import org.jax.mgi.fe.datamodel.HomologyCluster;

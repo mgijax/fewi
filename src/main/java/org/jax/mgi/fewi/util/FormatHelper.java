@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.apache.commons.lang.StringEscapeUtils;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.jax.mgi.fe.datamodel.QueryFormOption;
 import org.jax.mgi.fe.datamodel.Sequence;
 import org.jax.mgi.fe.datamodel.SequenceLocation;

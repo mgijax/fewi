@@ -3,7 +3,7 @@ package org.jax.mgi.fewi.summary;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.jax.mgi.fewi.config.ContextLoader;
 import org.jax.mgi.fewi.matrix.DetectionConverter;
 import org.jax.mgi.fewi.searchUtil.entities.SolrAssayResult;

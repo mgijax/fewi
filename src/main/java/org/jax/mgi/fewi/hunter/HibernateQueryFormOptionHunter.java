@@ -3,7 +3,7 @@ package org.jax.mgi.fewi.hunter;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.hibernate.SessionFactory;
 import org.hibernate.query.Query;
 import org.jax.mgi.fe.datamodel.BatchMarkerId;

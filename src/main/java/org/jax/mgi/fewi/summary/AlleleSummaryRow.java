@@ -3,7 +3,7 @@ package org.jax.mgi.fewi.summary;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.jax.mgi.fe.datamodel.Allele;
 import org.jax.mgi.fe.datamodel.AlleleRelatedMarker;
 import org.jax.mgi.fe.datamodel.AlleleSynonym;

@@ -7,7 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.jax.mgi.fewi.hmdc.controller.DiseasePortalController;
 import org.jax.mgi.fewi.hmdc.models.GridCluster;
 import org.jax.mgi.fewi.hmdc.models.GridResult;
