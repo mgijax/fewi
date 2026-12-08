@@ -13,6 +13,11 @@ import org.springframework.web.servlet.ModelAndView;
 public class BotInterceptor implements HandlerInterceptor {
 	
 	public static ConcurrentHashMap<String, ConcurrentLinkedDeque<Date>> watchIps = new ConcurrentHashMap<String, ConcurrentLinkedDeque<Date>>();
+//	private static final Cache<String, RequestHistory> watchIps =
+//		    Caffeine.newBuilder()
+//		        .expireAfterAccess(Duration.ofMinutes(10))
+//		        .maximumSize(100_000)
+//		        .build();
 	private static int limit = 20;
 
 	@Override
@@ -21,11 +26,18 @@ public class BotInterceptor implements HandlerInterceptor {
 		String ip = arg0.getRemoteAddr();
 		String path = arg0.getPathInfo();
 		
-		if(path.startsWith("/assets")) {
-			return true;
+		if (path == null) {
+		    path = arg0.getServletPath();
 		}
 
-		synchronized (ip) {
+		if (path != null && path.startsWith("/assets")) {
+		    return true;
+		}
+
+		var synchronizedList = watchIps.computeIfAbsent(
+			    ip, key -> new ConcurrentLinkedDeque<>()
+			);
+		synchronized (synchronizedList) {
 			
 
 			ConcurrentLinkedDeque<Date> list = BotInterceptor.watchIps.get(ip);
