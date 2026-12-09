@@ -34,12 +34,12 @@ public class BotInterceptor implements HandlerInterceptor {
 		    return true;
 		}
 
-		var synchronizedList = watchIps.computeIfAbsent(
-			    ip, key -> new ConcurrentLinkedDeque<>()
-			);
-		synchronized (synchronizedList) {
-			
-
+//		var synchronizedList = watchIps.computeIfAbsent(
+//			    ip, key -> new ConcurrentLinkedDeque<>()
+//			);
+//		synchronized (synchronizedList) {
+		
+		synchronized (ip) {			
 			ConcurrentLinkedDeque<Date> list = BotInterceptor.watchIps.get(ip);
 				
 			if(list == null) {
