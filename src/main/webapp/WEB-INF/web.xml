@@ -14,10 +14,11 @@
     <listener>
         <listener-class>org.springframework.web.context.ContextLoaderListener</listener-class>
     </listener>
+    
     <!-- FILTERS & FILTER MAPPINGS -->
 	<filter>
-	    <filter-name>legacyTrailingSlashFilter</filter-name>
-	    <filter-class>org.springframework.web.filter.DelegatingFilterProxy</filter-class>
+	    <filter-name>legacyUrlNormalizationFilter</filter-name>
+	    <filter-class>org.jax.mgi.fewi.config.LegacyUrlNormalizationFilter</filter-class>
 	    <async-supported>true</async-supported>
 	</filter>
 	
@@ -32,15 +33,15 @@
 	
 	<!-- FILTER MAPPINGS -->
 	<filter-mapping>
-	    <filter-name>legacyTrailingSlashFilter</filter-name>
+	    <filter-name>legacyUrlNormalizationFilter</filter-name>
 	    <url-pattern>/*</url-pattern>
+	    <dispatcher>REQUEST</dispatcher>
 	</filter-mapping>
 	
 	<filter-mapping>
 	    <filter-name>hibernateFilter</filter-name>
 	    <url-pattern>/mgi/*</url-pattern>
 	</filter-mapping>
-    
     
     
     <!-- SERVLETS & SERVLET MAPPINGS -->
